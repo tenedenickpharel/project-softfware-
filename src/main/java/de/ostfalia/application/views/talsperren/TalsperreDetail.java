@@ -58,6 +58,7 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
         });
 
 
+
         //Line chart mit x und y werten fuellen
         LineChart lineAbgabe = new LineChart(xValues, abgabe);
         lineAbgabe.setName("Wasserabgabe");
