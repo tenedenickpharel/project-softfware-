@@ -6,15 +6,14 @@ import de.ostfalia.application.data.entity.Talsperre;
 import de.ostfalia.application.data.records.TalsperreRecord;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-
 
 public class TalsperrenService {
 
     public Talsperre past14Days(String talsperrenName){
-        List<TalsperreRecord> inflow =new TalsperreQuery().reservoirName(talsperrenName)
+        List<TalsperreRecord> inflow = new TalsperreQuery().reservoirName(talsperrenName)
                 .start("-14d").inflow().create();
         List<TalsperreRecord> outflow = new TalsperreQuery().reservoirName(talsperrenName)
                 .start("-14d").outflow().create();
@@ -28,9 +27,6 @@ public class TalsperrenService {
     }
 
     public List<Talsperre> getAll(){
-        // hier wurde nicht mit dem querybuilder TalsperreQuery gearbeitet wie oben, durch die menge an edge cases
-
-        // range start muss gesetzt sein, sonst koennen keine werte aus influx gelesen werden
         List<FluxTable> sperren = TalsperreQuery.influxDBClient.getQueryApi().query(
                 "from(bucket: \"Harzerwasserwerke\")\n" +
                         "|> range(start: -30d)\n" +
@@ -45,15 +41,14 @@ public class TalsperrenService {
                 result.add(new Talsperre(fluxRecord.getValue().toString()));
             });
         }
-
         return result;
     }
 
     public Talsperre getByDateRange(String talsperrenName, LocalDate start, LocalDate end) {
-        // Influx erwartet das ISO-Format, z.B. 2024-01-01T00:00:00Z
-        DateTimeFormatter formatter = DateTimeFormatter.ISO_LOCAL_DATE;
-        String startStr = start.format(formatter) + "T00:00:00Z";
-        String endStr = end.format(formatter) + "T23:59:59Z";
+        ZoneId zoneId = ZoneId.of("Europe/Berlin");
+
+        String startStr = start.atStartOfDay(zoneId).toInstant().toString();
+        String endStr = end.atTime(23, 59, 59).atZone(zoneId).toInstant().toString();
 
         List<TalsperreRecord> inflow = new TalsperreQuery().reservoirName(talsperrenName)
                 .start(startStr).stop(endStr).inflow().create();
