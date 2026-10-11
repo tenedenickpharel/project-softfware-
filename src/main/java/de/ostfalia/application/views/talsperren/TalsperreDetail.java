@@ -12,18 +12,16 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 
 import de.ostfalia.application.data.entity.Talsperre;
-import de.ostfalia.application.data.records.TalsperreRecord;
 import de.ostfalia.application.data.service.TalsperrenService;
+import de.ostfalia.application.data.service.ZuflussExtremaResult;
+import de.ostfalia.application.data.service.ZuflussExtremaService;
 import de.ostfalia.application.views.BasicLayout;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
-import java.util.List;
 
 @Route(value = "/detail")
 @PageTitle("detailseite")
@@ -35,7 +33,6 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
 
     private final DatePicker startDate = new DatePicker("Anfangsdatum");
     private final DatePicker endDate = new DatePicker("Enddatum");
-
     private final VerticalLayout minMaxInfoLayout = new VerticalLayout();
 
     @Override
@@ -96,50 +93,29 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
         minMaxInfoLayout.setSpacing(false);
         minMaxInfoLayout.setPadding(true);
 
-        List<TalsperreRecord> inflow = this.talsperre.getInflowValues();
-        if (inflow == null || inflow.isEmpty()) return;
+        ZuflussExtremaResult extrema = ZuflussExtremaService.calculate(this.talsperre.getInflowValues());
 
-        BigDecimal minValue = inflow.stream()
-                .map(TalsperreRecord::getValue)
-                .min(Comparator.naturalOrder())
-                .orElse(BigDecimal.ZERO);
-
-        BigDecimal maxValue = inflow.stream()
-                .map(TalsperreRecord::getValue)
-                .max(Comparator.naturalOrder())
-                .orElse(BigDecimal.ZERO);
-
-        List<TalsperreRecord> minRecords = inflow.stream()
-                .filter(r -> r.getValue().compareTo(minValue) == 0)
-                .sorted(Comparator.comparing(TalsperreRecord::getTime))
-                .toList();
-
-        List<TalsperreRecord> maxRecords = inflow.stream()
-                .filter(r -> r.getValue().compareTo(maxValue) == 0)
-                .sorted(Comparator.comparing(TalsperreRecord::getTime))
-                .toList();
-
-        if (minRecords.isEmpty() || maxRecords.isEmpty()) return;
+        if (extrema == null) return;
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
 
-        String erstesMinStr = LocalDateTime.ofInstant(minRecords.getFirst().getTime(), ZoneId.of("Europe/Berlin")).format(formatter);
-        String letztesMinStr = LocalDateTime.ofInstant(minRecords.getLast().getTime(), ZoneId.of("Europe/Berlin")).format(formatter);
+        String erstesMinStr = LocalDateTime.ofInstant(extrema.minimumFirstTime(), ZoneId.of("Europe/Berlin")).format(formatter);
+        String letztesMinStr = LocalDateTime.ofInstant(extrema.minimumLastTime(), ZoneId.of("Europe/Berlin")).format(formatter);
 
-        String erstesMaxStr = LocalDateTime.ofInstant(maxRecords.getFirst().getTime(), ZoneId.of("Europe/Berlin")).format(formatter);
-        String letztesMaxStr = LocalDateTime.ofInstant(maxRecords.getLast().getTime(), ZoneId.of("Europe/Berlin")).format(formatter);
+        String erstesMaxStr = LocalDateTime.ofInstant(extrema.maximumFirstTime(), ZoneId.of("Europe/Berlin")).format(formatter);
+        String letztesMaxStr = LocalDateTime.ofInstant(extrema.maximumLastTime(), ZoneId.of("Europe/Berlin")).format(formatter);
 
         H3 title = new H3("Zufluss: Minimum und Maximum");
         title.getStyle().set("font-weight", "normal").set("color", "#777777").set("margin-bottom", "15px").set("margin-top", "0");
         minMaxInfoLayout.add(title);
 
-        minMaxInfoLayout.add(createTextLine("Minimum: " + minValue));
+        minMaxInfoLayout.add(createTextLine("Minimum: " + extrema.minimum()));
         minMaxInfoLayout.add(createTextLine(""));
         minMaxInfoLayout.add(createTextLine("Erstes Minimum: " + erstesMinStr));
         minMaxInfoLayout.add(createTextLine(""));
         minMaxInfoLayout.add(createTextLine("Letztes Minimum: " + letztesMinStr));
         minMaxInfoLayout.add(createTextLine(""));
-        minMaxInfoLayout.add(createTextLine("Maximum: " + maxValue));
+        minMaxInfoLayout.add(createTextLine("Maximum: " + extrema.maximum()));
         minMaxInfoLayout.add(createTextLine(""));
         minMaxInfoLayout.add(createTextLine("Erstes Maximum: " + erstesMaxStr));
         minMaxInfoLayout.add(createTextLine(""));
@@ -158,7 +134,6 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
     }
 
     public SOChart soChart(){
-
         SOChart soChart = new SOChart();
         soChart.setSize("100%", "500px");
         soChart.add(new Title(this.talsperre.captializedName() + " Übersicht"));
