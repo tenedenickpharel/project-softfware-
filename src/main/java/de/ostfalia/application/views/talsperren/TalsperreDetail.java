@@ -11,7 +11,6 @@ import de.ostfalia.application.data.entity.Talsperre;
 import de.ostfalia.application.data.service.TalsperrenService;
 import de.ostfalia.application.views.BasicLayout;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
@@ -21,55 +20,45 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
     private TalsperrenService service;
     private Talsperre talsperre;
 
-    // TalsperreName
-    private String reservoirName;
 
     /**
-     * wird automatisch nach den Kontruktor aufgerufen
+     *
+     wird automatisch nach den Kontruktor aufgerufen
      */
     @Override
     public void setParameter(BeforeEvent event, String name) {
         this.service = new TalsperrenService();
-        this.reservoirName = name; // Sauvegarde du nom
         this.talsperre = service.past14Days(name);
         setContent(soChart());
         this.getTitle().setText("Detailseite");
-    }
 
-    /**
-     * Méthode à appeler par le Membre 1 lors de la sélection des dates
-     * pour mettre à jour le graphique avec la nouvelle période.
-     */
-    public void updateChartForSelectedPeriod(LocalDate start, LocalDate end) {
-        this.talsperre = service.getByDateRange(this.reservoirName, start, end);
-        setContent(soChart());
-    }
 
+    }
     public SOChart soChart(){
 
         SOChart soChart = new SOChart();
         soChart.setSize("100%", "500px");
-        soChart.add(new Title(this.talsperre.captializedName() + " Übersicht"));
+        soChart.add(new Title(this.talsperre.captializedName() + " 14 Tage Übersicht"));
 
         TimeData xValues = new TimeData();
         Data abgabe = new Data();
         Data zufluss = new Data();
         Data inhalt = new Data();
-
         this.talsperre.getInflowValues().forEach(record -> {
             zufluss.add(record.getValue());
             xValues.add(LocalDateTime.ofInstant(record.getTime(), ZoneId.of("Europe/Berlin")));
         });
-
         this.talsperre.getOutflowValues().forEach(record -> {
             abgabe.add(record.getValue());
+            xValues.add(LocalDateTime.ofInstant(record.getTime(), ZoneId.of("Europe/Berlin")));
         });
-
         this.talsperre.getStorageValues().forEach(record ->{
             inhalt.add(record.getValue());
+            xValues.add(LocalDateTime.ofInstant(record.getTime(), ZoneId.of("Europe/Berlin")));
         });
 
-        //
+
+        //Line chart mit x und y werten fuellen
         LineChart lineAbgabe = new LineChart(xValues, abgabe);
         lineAbgabe.setName("Wasserabgabe");
         LineChart lineZufluss = new LineChart(xValues,zufluss);
@@ -77,28 +66,26 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
         LineChart lineInhalt = new LineChart(xValues, inhalt);
         lineInhalt.setName("Inhalt");
 
-        //
+        // x achse fuer das frontend
         XAxis xAxis = new XAxis(DataType.DATE);
-        //
-        xAxis.setName("Tag"); //
-
-        //
+        //xAxis.setDivisions(24);// 24 stunden
+        xAxis.setName("Tag"); // da nur ein Tag angezeigt
+        // y achse im frontend
         YAxis yAxis = new YAxis(DataType.NUMBER);
         yAxis.setName("Wassermenge");
-
-        //
+        // rechtwinklige achsen
         RectangularCoordinate rc = new RectangularCoordinate(xAxis, yAxis);
-
-        //
+        // line chart im rechtwinkligen koordinatensystem zeichnen
         lineAbgabe.plotOn(rc);
         lineZufluss.plotOn(rc);
         lineInhalt.plotOn(rc);
 
-        //
+        // line charts der umfassenden Eltern Componente hinzufuegen
         soChart.add(lineAbgabe);
         soChart.add(lineZufluss);
         soChart.add(lineInhalt);
 
-        return soChart;
+        return  soChart;
     }
+
 }
