@@ -69,7 +69,14 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
                 // Ungültiger Zeitraum
                 layout.removeAll();
                 layout.add(startDate, endDate);
-                Notification.show("Ungültiger Zeitraum! Bitte wählen Sie 3 bis 30 Tage innerhalb der letzten 9 Monate.");
+
+                if (days < 3) {
+                    Notification.show("Ungültiger Zeitraum! Der Zeitraum muss mindestens 3 Tage betragen.");
+                } else if (days > 30) {
+                    Notification.show("Ungültiger Zeitraum! Der Zeitraum darf höchstens 30 Tage betragen.");
+                } else {
+                    Notification.show("Ungültiger Zeitraum! Bitte wählen Sie 3 bis 30 Tage innerhalb der letzten 9 Monate.");
+                }
             }
         }else {
             layout.removeAll();
