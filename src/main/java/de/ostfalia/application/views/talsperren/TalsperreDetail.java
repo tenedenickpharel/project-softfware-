@@ -1,7 +1,8 @@
 package de.ostfalia.application.views.talsperren;
-
 import com.storedobject.chart.*;
-
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.PageTitle;
@@ -11,14 +12,20 @@ import de.ostfalia.application.data.entity.Talsperre;
 import de.ostfalia.application.data.service.TalsperrenService;
 import de.ostfalia.application.views.BasicLayout;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 
 @Route(value = "/detail")
 @PageTitle("detailseite")
 public class TalsperreDetail extends BasicLayout implements HasUrlParameter<String> {
     private TalsperrenService service;
     private Talsperre talsperre;
+    private String talsperrenName;
+    private VerticalLayout layout;
+    private DatePicker startDate = new DatePicker("Anfangsdatum");
+    private  DatePicker endDate = new DatePicker("Enddatum");
 
 
     /**
@@ -28,10 +35,53 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
     @Override
     public void setParameter(BeforeEvent event, String name) {
         this.service = new TalsperrenService();
+        this.talsperrenName = name;
         this.talsperre = service.past14Days(name);
-        setContent(soChart());
+        startDate.addValueChangeListener( dateChangeEvent -> validateDates());
+        endDate.addValueChangeListener(dateChangeEvent-> validateDates());
+        this.layout = new VerticalLayout(startDate, endDate);
+        setContent(layout);
         this.getTitle().setText("Detailseite");
 
+
+
+
+    }
+
+    private void  validateDates(){
+        if(startDate.getValue() != null && endDate.getValue() != null){
+            //die beide Datum werden ausgewaehlt.
+
+            LocalDate start = startDate.getValue();
+            LocalDate end = endDate.getValue();
+
+            long days = ChronoUnit.DAYS.between(start, end);
+            LocalDate earliestDate = LocalDate.now().minusMonths(9);
+
+            if (days >= 3 && days <= 30
+                    && !start.isBefore(earliestDate)
+                    && !end.isAfter(LocalDate.now())) {
+                // Gültiger Zeitraum
+                this.talsperre = service.getByDateRange(talsperrenName, start, end);
+                layout.removeAll();
+                layout.add(startDate, endDate, soChart());
+            } else {
+                // Ungültiger Zeitraum
+                layout.removeAll();
+                layout.add(startDate, endDate);
+
+                if (days < 3) {
+                    Notification.show("Ungültiger Zeitraum! Der Zeitraum muss mindestens 3 Tage betragen.");
+                } else if (days > 30) {
+                    Notification.show("Ungültiger Zeitraum! Der Zeitraum darf höchstens 30 Tage betragen.");
+                } else {
+                    Notification.show("Ungültiger Zeitraum! Bitte wählen Sie 3 bis 30 Tage innerhalb der letzten 9 Monate.");
+                }
+            }
+        }else {
+            layout.removeAll();
+            layout.add(startDate, endDate);
+        }
 
     }
     public SOChart soChart(){
