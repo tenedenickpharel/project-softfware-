@@ -3,6 +3,14 @@ package de.ostfalia.application.influx;
 import com.influxdb.client.InfluxDBClient;
 import com.influxdb.client.InfluxDBClientFactory;
 
+// imports
+import com.influxdb.client.InfluxDBClient;
+import com.influxdb.query.FluxRecord;
+import com.influxdb.query.FluxTable;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 public class InfluxDBConnector {
     private String token;
     private String bucket;
@@ -22,6 +30,8 @@ public class InfluxDBConnector {
         return InfluxDBClientFactory.create(getUrl(), getToken().toCharArray(), getOrg(), getBucket());
 
     }
+
+    
 
 
     public String getToken() {
