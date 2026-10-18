@@ -49,6 +49,15 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
         this.talsperrenName = name;
         this.talsperre = service.past14Days(name);
 
+        LocalDate today = LocalDate.now();
+        LocalDate earliest = today.minusMonths(9);
+
+        startDate.setMin(earliest);
+        startDate.setMax(today);
+
+        endDate.setMin(earliest);
+        endDate.setMax(today);
+
         startDate.addValueChangeListener(dateChangeEvent -> validateDates());
         endDate.addValueChangeListener(dateChangeEvent -> validateDates());
 
