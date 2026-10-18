@@ -1,11 +1,25 @@
 package de.ostfalia.application.views.talsperren;
 
-import com.storedobject.chart.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+
+import com.storedobject.chart.Data;
+import com.storedobject.chart.DataType;
+import com.storedobject.chart.LineChart;
+import com.storedobject.chart.RectangularCoordinate;
+import com.storedobject.chart.SOChart;
+import com.storedobject.chart.TimeData;
+import com.storedobject.chart.Title;
+import com.storedobject.chart.XAxis;
+import com.storedobject.chart.YAxis;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.PageTitle;
@@ -16,12 +30,6 @@ import de.ostfalia.application.data.service.TalsperrenService;
 import de.ostfalia.application.data.service.ZuflussExtremaResult;
 import de.ostfalia.application.data.service.ZuflussExtremaService;
 import de.ostfalia.application.views.BasicLayout;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 
 @Route(value = "/detail")
 @PageTitle("detailseite")
@@ -52,9 +60,18 @@ public class TalsperreDetail extends BasicLayout implements HasUrlParameter<Stri
     }
 
     private void validateDates() {
-        if(startDate.getValue() != null && endDate.getValue() != null) {
-            LocalDate start = startDate.getValue();
-            LocalDate end = endDate.getValue();
+    if (startDate.getValue() != null && endDate.getValue() != null) {
+        LocalDate start = startDate.getValue();
+        LocalDate end = endDate.getValue();
+
+        if (end.isBefore(start)) {
+            layout.removeAll();
+            layout.add(startDate, endDate);
+            Notification.show(
+                "Das Enddatum muss nach dem Anfangsdatum liegen."
+            );
+            return;
+        }
 
             long days = ChronoUnit.DAYS.between(start, end);
             LocalDate earliestDate = LocalDate.now().minusMonths(9);
