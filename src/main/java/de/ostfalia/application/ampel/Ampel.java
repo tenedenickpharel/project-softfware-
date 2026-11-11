@@ -1,54 +1,114 @@
 package de.ostfalia.application.ampel;
 
 public class Ampel {
-    private final TrafficSignal trafficSignal = new TrafficSignal();
-    private final PedestrianSignal pedestrianSignal = new PedestrianSignal();
-    private boolean on = false;
 
+    // Mögliche Ampelphasen
+    public enum Phase {
+        OFF,
+        CAR_GREEN,
+        CAR_YELLOW,
+        PEDESTRIAN_GREEN,
+        CAR_RED_YELLOW
+    }
+
+    // Die beiden Signale
+    private final TrafficSignal trafficSignal =
+            new TrafficSignal();
+
+    private final PedestrianSignal pedestrianSignal =
+            new PedestrianSignal();
+
+    // Anfangszustand: ausgeschaltet
+    private Phase phase = Phase.OFF;
+
+    // Ampel einschalten
     public void turnOn() {
-        on = true;
+
+        pedestrianSignal.turnRed();
         trafficSignal.turnGreen();
-        pedestrianSignal.turnRed();
+
+        phase = Phase.CAR_GREEN;
     }
 
+    // Ampel ausschalten
     public void turnOff() {
-        on = false;
-        trafficSignal.turnRed();
-        pedestrianSignal.turnRed();
+
+        trafficSignal.turnOff();
+        pedestrianSignal.turnOff();
+
+        phase = Phase.OFF;
     }
 
-    public void nextPhase() {
-        if (!on) {
+    // Fußgänger fordert Grün an
+    public void requestPedestrian() {
+
+        if (phase != Phase.CAR_GREEN) {
             return;
         }
 
-        if (trafficSignal.getColor() == SignalColor.GREEN) {
-            trafficSignal.turnYellow();
-        } else if (trafficSignal.getColor() == SignalColor.YELLOW) {
-            trafficSignal.turnRed();
-            pedestrianSignal.turnGreen();
-        } else {
-            pedestrianSignal.turnRed();
-            trafficSignal.turnGreen();
+        trafficSignal.turnYellow();
+        pedestrianSignal.turnRed();
+
+        phase = Phase.CAR_YELLOW;
+    }
+
+    // Zur nächsten Ampelphase wechseln
+    public void nextPhase() {
+
+        switch (phase) {
+
+            case CAR_YELLOW:
+
+                // Fahrbahn Rot, Fußgänger Grün
+                trafficSignal.turnRed();
+                pedestrianSignal.turnGreen();
+
+                phase = Phase.PEDESTRIAN_GREEN;
+                break;
+
+            case PEDESTRIAN_GREEN:
+
+                // Fußgänger Rot, Fahrbahn Rot-Gelb
+                pedestrianSignal.turnRed();
+                trafficSignal.turnRedYellow();
+
+                phase = Phase.CAR_RED_YELLOW;
+                break;
+
+            case CAR_RED_YELLOW:
+
+                // Fahrbahn Grün, Fußgänger Rot
+                pedestrianSignal.turnRed();
+                trafficSignal.turnGreen();
+
+                phase = Phase.CAR_GREEN;
+                break;
+
+            case CAR_GREEN:
+            case OFF:
+            default:
+                // Ohne Anforderung kein Wechsel
+                break;
         }
     }
 
-    public void requestPedestrianCrossing() {
-        if (on) {
-            trafficSignal.turnRed();
-            pedestrianSignal.turnGreen();
-        }
+    // Aktuelle Fahrbahnfarbe
+    public SignalColor getTrafficColor() {
+        return trafficSignal.getColor();
     }
 
-    public TrafficSignal getTrafficSignal() {
-        return trafficSignal;
+    // Aktuelle Fußgängerfarbe
+    public SignalColor getPedestrianColor() {
+        return pedestrianSignal.getColor();
     }
 
-    public PedestrianSignal getPedestrianSignal() {
-        return pedestrianSignal;
+    // Aktuelle Phase zurückgeben
+    public Phase getPhase() {
+        return phase;
     }
 
+    // Prüfen, ob die Ampel eingeschaltet ist
     public boolean isOn() {
-        return on;
+        return phase != Phase.OFF;
     }
 }
