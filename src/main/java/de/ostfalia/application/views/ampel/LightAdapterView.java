@@ -1,26 +1,26 @@
 
-
 package de.ostfalia.application.views.ampel;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.Route;
 
+import de.ostfalia.application.views.BasicLayout;
 import de.ostfalia.application.ampel.Ampel;
 import de.ostfalia.application.ampel.SignalColor;
 
 @Route("SE/LightAdapter")
-public class LightAdapterView extends VerticalLayout {
+public class LightAdapterView extends BasicLayout {
 
-    // Ampellogik
+    // Ampellogik von Nick
     private final Ampel ampel = new Ampel();
 
-    // Farben
+    // Farben der Ampeln
     private static final String INACTIVE = "#505761";
     private static final String RED = "#ff4545";
     private static final String YELLOW = "#ffcf33";
@@ -35,42 +35,54 @@ public class LightAdapterView extends VerticalLayout {
     private final Div pedestrianRed = createLight(INACTIVE);
     private final Div pedestrianGreen = createLight(INACTIVE);
 
-    // Phasenanzeige
+    // Zustandsanzeige
+    private final Span nameStatus = new Span();
+    private final Span trafficStatus = new Span();
+    private final Span pedestrianStatus = new Span();
+    private final Span powerStatus = new Span();
     private final Div phase = new Div();
+
+    // Steuerungsname
+    private final TextField nameField =
+            new TextField("Steuerungsname");
 
     public LightAdapterView() {
 
-        // Hintergrund der Webseite
-        setWidthFull();
-        setPadding(false);
-        setSpacing(false);
+        getTitle().setText("Ampelsteuerung");
 
-        getStyle()
-                .set("background", "#ffffff")
-                .set("color", "#142447")
-                .set("min-height", "100vh")
-                .set("padding", "24px")
-                .set("box-sizing", "border-box");
-
+        // Seitenmenü wie im Sprint-2-Mockup
+        enableAmpelMenuStyle();
         // Hauptbereich
         Div content = new Div();
 
         content.getStyle()
                 .set("width", "100%")
-                .set("max-width", "950px")
+                .set("max-width", "1000px")
                 .set("margin", "0 auto")
+                .set("padding", "24px")
+                .set("box-sizing", "border-box")
                 .set("display", "flex")
                 .set("flex-direction", "column")
-                .set("gap", "24px");
+                .set("gap", "20px")
+                .set("color", "#142447");
 
-        // Seitentitel
-        H2 title = new H2("Ampelsteuerung");
+        // Name der Steuerung
+        nameField.setValue("Fußgängerübergang Am Exer");
+        nameField.setWidthFull();
 
-        title.getStyle()
-                .set("color", "#142447")
-                .set("margin", "0");
+        nameField.addValueChangeListener(event -> {
+            nameStatus.setText(event.getValue());
+        });
 
-        // Fahrbahnampel erstellen
+        Div namePanel = new Div(nameField);
+
+        namePanel.getStyle()
+                .set("background-color", "#e8f0ff")
+                .set("border", "1px solid #d5e2f5")
+                .set("border-radius", "12px")
+                .set("padding", "12px 20px");
+
+        // Fahrbahnampel
         VerticalLayout trafficLight = createHousing(
                 redLight,
                 yellowLight,
@@ -79,10 +91,11 @@ public class LightAdapterView extends VerticalLayout {
 
         VerticalLayout trafficCard = createCard(
                 "Fahrbahnampel",
+                "(Simulation)",
                 trafficLight
         );
 
-        // Fußgängerampel erstellen
+        // Fußgängerampel
         VerticalLayout pedestrianLight = createHousing(
                 pedestrianRed,
                 pedestrianGreen
@@ -90,11 +103,13 @@ public class LightAdapterView extends VerticalLayout {
 
         VerticalLayout pedestrianCard = createCard(
                 "Fußgängerampel",
+                "(Simulation)",
                 pedestrianLight
         );
 
-        // Ampeln nebeneinander anzeigen
+        // Beide Ampeln nebeneinander
         Div ampeln = new Div();
+
         ampeln.add(trafficCard, pedestrianCard);
 
         ampeln.getStyle()
@@ -106,20 +121,39 @@ public class LightAdapterView extends VerticalLayout {
 
         // Steuerungsbuttons
         Button onButton = createButton(
-                "⏻  ON", "#e4f8ea", "#136f36"
+                "⏻  ON",
+                "#e4f8ea",
+                "#136f36"
         );
 
         Button offButton = createButton(
-                "⏻  OFF", "#fde8e8", "#ab2020"
+                "⏻  OFF",
+                "#fde8e8",
+                "#ab2020"
         );
 
         Button pedestrianButton = createButton(
-                "🚶  Fußgänger", "#e2eeff", "#1552a0"
+                "🚶  Fußgänger",
+                "#e2eeff",
+                "#1552a0"
         );
 
         Button nextButton = createButton(
-                "▷  Weiter", "#e2eeff", "#1552a0"
+                "▷  Weiter",
+                "#e2eeff",
+                "#1552a0"
         );
+
+        // Sonderfall-Button
+        Button specialButton = createButton(
+                "ⓘ  Sonderfall",
+                "#f1e6fa",
+                "#6534a4"
+        );
+
+        specialButton.getStyle()
+                .set("border", "1px solid #ad7bd6")
+                .set("height", "55px");
 
         // ON: Ampel einschalten
         onButton.addClickListener(event -> {
@@ -139,13 +173,19 @@ public class LightAdapterView extends VerticalLayout {
             updateView();
         });
 
-        // Weiter: Nächste Phase
+        // Weiter: Nächste Ampelphase
         nextButton.addClickListener(event -> {
             ampel.nextPhase();
             updateView();
         });
 
-        // Buttons in zwei Spalten
+        // Sonderfall aktivieren
+        specialButton.addClickListener(event -> {
+            ampel.activateSpecialCase();
+            updateView();
+        });
+
+        // Vier normale Buttons in zwei Spalten
         Div buttons = new Div();
 
         buttons.add(
@@ -162,36 +202,81 @@ public class LightAdapterView extends VerticalLayout {
                 .set("gap", "14px")
                 .set("width", "100%");
 
-        // Aktuelle Ampelphase
-        phase.getStyle()
-                .set("background", "#e2eeff")
-                .set("color", "#142447")
-                .set("padding", "20px")
-                .set("border-radius", "12px")
-                .set("font-weight", "600")
-                .set("text-align", "center")
-                .set("box-sizing", "border-box")
-                .set("width", "100%");
+        // Zustandsanzeige
+        H3 statusTitle = new H3("ⓘ  Aktueller Zustand");
 
-        // Oberfläche zusammenstellen
-        content.add(
-                title,
-                ampeln,
-                buttons,
+        statusTitle.getStyle()
+                .set("margin", "0 0 12px 0")
+                .set("color", "#142447");
+
+        Div statusDetails = new Div();
+
+        statusDetails.add(
+                createStatusRow(
+                        "Steuerungsname:", nameStatus
+                ),
+                createStatusRow(
+                        "Fahrbahn:", trafficStatus
+                ),
+                createStatusRow(
+                        "Fußgänger:", pedestrianStatus
+                ),
+                createStatusRow(
+                        "Steuerung:", powerStatus
+                )
+        );
+
+        statusDetails.getStyle()
+                .set("display", "flex")
+                .set("flex-direction", "column")
+                .set("gap", "12px");
+
+        // Aktuelle Phase
+        phase.getStyle()
+                .set("margin-top", "18px")
+                .set("padding-top", "12px")
+                .set("border-top", "1px solid #cbdcf5")
+                .set("font-weight", "600");
+
+        Div statusPanel = new Div();
+
+        statusPanel.add(
+                statusTitle,
+                statusDetails,
                 phase
         );
 
-        add(content);
+        statusPanel.getStyle()
+                .set("background-color", "#e2eeff")
+                .set("border", "1px solid #cbdcf5")
+                .set("border-radius", "14px")
+                .set("padding", "22px")
+                .set("color", "#142447");
+
+        // Alle Elemente anzeigen
+        content.add(
+                namePanel,
+                ampeln,
+                buttons,
+                specialButton,
+                statusPanel
+        );
+
+        // Inhalt im gemeinsamen Layout anzeigen
+        setContent(content);
 
         // Anfangszustand anzeigen
         updateView();
     }
 
-    // Ampelfarben und Text aktualisieren
+    // Ampelfarben und Zustand aktualisieren
     private void updateView() {
 
-        SignalColor trafficColor = ampel.getTrafficColor();
-        SignalColor pedestrianColor = ampel.getPedestrianColor();
+        SignalColor trafficColor =
+                ampel.getTrafficColor();
+
+        SignalColor pedestrianColor =
+                ampel.getPedestrianColor();
 
         // Fahrbahnampel: Rot
         redLight.getStyle().set(
@@ -230,7 +315,32 @@ public class LightAdapterView extends VerticalLayout {
                         ? GREEN : INACTIVE
         );
 
-        // Aktuelle Phase als Text anzeigen
+        // Aktuelle Statuswerte
+        nameStatus.setText(nameField.getValue());
+
+        trafficStatus.setText(
+                colorToGerman(trafficColor)
+        );
+
+        pedestrianStatus.setText(
+                colorToGerman(pedestrianColor)
+        );
+
+        // Steuerungszustand
+        if (ampel.getPhase() == Ampel.Phase.SPECIAL) {
+
+            powerStatus.setText("Sonderfall aktiv");
+
+        } else {
+
+            powerStatus.setText(
+                    ampel.isOn()
+                            ? "Eingeschaltet"
+                            : "Ausgeschaltet"
+            );
+        }
+
+        // Phasenanzeige
         switch (ampel.getPhase()) {
 
             case OFF:
@@ -262,10 +372,60 @@ public class LightAdapterView extends VerticalLayout {
                         "Aktuelle Phase: Fahrbahn Rot-Gelb / Fußgänger Rot"
                 );
                 break;
+
+            case SPECIAL:
+                phase.setText(
+                        "Sonderfall: Beide Ampeln zeigen Rot"
+                );
+                break;
         }
     }
 
-    // Rundes Licht erstellen
+    // Signalfarbe auf Deutsch übersetzen
+    private String colorToGerman(SignalColor color) {
+
+        switch (color) {
+
+            case RED:
+                return "Rot";
+
+            case YELLOW:
+                return "Gelb";
+
+            case RED_YELLOW:
+                return "Rot-Gelb";
+
+            case GREEN:
+                return "Grün";
+
+            case OFF:
+            default:
+                return "Aus";
+        }
+    }
+
+    // Eine Zeile für die Zustandsanzeige
+    private Div createStatusRow(
+            String label,
+            Span value) {
+
+        Span labelSpan = new Span(label);
+
+        labelSpan.getStyle()
+                .set("font-weight", "600");
+
+        Div row = new Div(labelSpan, value);
+
+        row.getStyle()
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("gap", "12px")
+                .set("flex-wrap", "wrap");
+
+        return row;
+    }
+
+    // Rundes Ampellicht erstellen
     private Div createLight(String color) {
 
         Div light = new Div();
@@ -281,10 +441,12 @@ public class LightAdapterView extends VerticalLayout {
         return light;
     }
 
-    // Dunkles Ampelgehäuse
-    private VerticalLayout createHousing(Div... lights) {
+    // Dunkles Ampelgehäuse erstellen
+    private VerticalLayout createHousing(
+            Div... lights) {
 
-        VerticalLayout housing = new VerticalLayout(lights);
+        VerticalLayout housing =
+                new VerticalLayout(lights);
 
         housing.setWidth(null);
         housing.setPadding(false);
@@ -295,7 +457,7 @@ public class LightAdapterView extends VerticalLayout {
         );
 
         housing.getStyle()
-                .set("background", "#242830")
+                .set("background-color", "#242830")
                 .set("border-radius", "14px")
                 .set("padding", "15px")
                 .set("gap", "12px");
@@ -306,21 +468,22 @@ public class LightAdapterView extends VerticalLayout {
     // Karte für eine Ampel
     private VerticalLayout createCard(
             String name,
+            String description,
             VerticalLayout housing) {
 
         H3 heading = new H3(name);
-        Span simulation = new Span("(Simulation)");
+        Span subtitle = new Span(description);
 
         heading.getStyle()
                 .set("color", "#142447")
                 .set("margin", "0");
 
-        simulation.getStyle()
+        subtitle.getStyle()
                 .set("color", "#142447");
 
         VerticalLayout card = new VerticalLayout(
                 heading,
-                simulation,
+                subtitle,
                 housing
         );
 
@@ -333,7 +496,7 @@ public class LightAdapterView extends VerticalLayout {
         );
 
         card.getStyle()
-                .set("background", "#f3f7ff")
+                .set("background-color", "#f3f7ff")
                 .set("border", "1px solid #d5e2f5")
                 .set("border-radius", "16px")
                 .set("padding", "24px")
@@ -344,7 +507,7 @@ public class LightAdapterView extends VerticalLayout {
         return card;
     }
 
-    // Farbigen Button erstellen
+    // Farbigen Steuerungsbutton erstellen
     private Button createButton(
             String text,
             String background,
@@ -355,7 +518,7 @@ public class LightAdapterView extends VerticalLayout {
         button.setWidthFull();
 
         button.getStyle()
-                .set("background", background)
+                .set("background-color", background)
                 .set("color", color)
                 .set("border", "1px solid #b9d2f5")
                 .set("border-radius", "10px")
