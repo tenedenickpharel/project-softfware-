@@ -8,7 +8,8 @@ public class Ampel {
         CAR_GREEN,
         CAR_YELLOW,
         PEDESTRIAN_GREEN,
-        CAR_RED_YELLOW
+        CAR_RED_YELLOW,
+        SPECIAL
     }
 
     // Die beiden Signale
@@ -110,5 +111,11 @@ public class Ampel {
     // Prüfen, ob die Ampel eingeschaltet ist
     public boolean isOn() {
         return phase != Phase.OFF;
+    }
+    // Sonderfall: Beide Ampeln zeigen Rot
+    public void activateSpecialCase() {
+        trafficSignal.turnRed();
+        pedestrianSignal.turnRed();
+        phase = Phase.SPECIAL;
     }
 }
