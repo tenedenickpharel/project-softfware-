@@ -1,4 +1,3 @@
-
 package de.ostfalia.se.lamp.controller;
 
 import de.ostfalia.se.lamp.model.ILamp;
@@ -15,8 +14,10 @@ public class HueLampController extends AbstractLampController {
     }
 
     public void updateSignal(TrafficSignal signal) throws IOException {
-        SignalColor color = signal.getColor();
+        updateSignal(signal.getColor());
+    }
 
+    public void updateSignal(SignalColor color) throws IOException {
         switch (color) {
             case OFF:
                 turnOff();
