@@ -1,4 +1,3 @@
-
 package de.ostfalia.application.views.ampel;
 
 import com.vaadin.flow.component.button.Button;
@@ -83,7 +82,7 @@ public class LightAdapterView extends BasicLayout {
                 .set("border-radius", "12px")
                 .set("padding", "12px 20px");
 
-        // Fahrbahnampel
+        // Fahrbahnampel mit Philips Hue Bridge
         VerticalLayout trafficLight = createHousing(
                 redLight,
                 yellowLight,
@@ -92,11 +91,11 @@ public class LightAdapterView extends BasicLayout {
 
         VerticalLayout trafficCard = createCard(
                 "Fahrbahnampel",
-                "(Simulation)",
+                "(Philips Hue Bridge)",
                 trafficLight
         );
 
-        // Fußgängerampel
+        // Fußgängerampel mit virtueller Lampe
         VerticalLayout pedestrianLight = createHousing(
                 pedestrianRed,
                 pedestrianGreen
@@ -104,7 +103,7 @@ public class LightAdapterView extends BasicLayout {
 
         VerticalLayout pedestrianCard = createCard(
                 "Fußgängerampel",
-                "(Simulation)",
+                "(Virtuelle Lampe)",
                 pedestrianLight
         );
 
@@ -466,7 +465,7 @@ public class LightAdapterView extends BasicLayout {
         return housing;
     }
 
-    // Karte für eine Ampel
+    // Karte für une Ampel
     private VerticalLayout createCard(
             String name,
             String description,
