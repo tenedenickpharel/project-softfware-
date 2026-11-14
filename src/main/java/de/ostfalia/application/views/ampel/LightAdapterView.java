@@ -1,5 +1,3 @@
-
-
 package de.ostfalia.application.views.ampel;
 
 import com.vaadin.flow.component.button.Button;
@@ -7,18 +5,27 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 
 import de.ostfalia.application.ampel.Ampel;
 import de.ostfalia.application.ampel.SignalColor;
+import de.ostfalia.se.lamp.controller.HueLampController;
+import de.ostfalia.se.lamp.model.Java2HueLampAdapter;
+
+import java.io.IOException;
 
 @Route("SE/LightAdapter")
 public class LightAdapterView extends VerticalLayout {
 
     // Ampellogik
     private final Ampel ampel = new Ampel();
+    private final Java2HueLampAdapter hueLamp = new Java2HueLampAdapter();
+    private final HueLampController hueLampController =
+            new HueLampController(hueLamp);
 
     // Farben
     private static final String INACTIVE = "#505761";
@@ -106,44 +113,108 @@ public class LightAdapterView extends VerticalLayout {
 
         // Steuerungsbuttons
         Button onButton = createButton(
-                "⏻  ON", "#e4f8ea", "#136f36"
+                "⏻  ON",
+                "#e4f8ea",
+                "#136f36"
         );
 
         Button offButton = createButton(
-                "⏻  OFF", "#fde8e8", "#ab2020"
+                "⏻  OFF",
+                "#fde8e8",
+                "#ab2020"
         );
 
         Button pedestrianButton = createButton(
-                "🚶  Fußgänger", "#e2eeff", "#1552a0"
+                "🚶  Fußgänger",
+                "#e2eeff",
+                "#1552a0"
         );
 
         Button nextButton = createButton(
-                "▷  Weiter", "#e2eeff", "#1552a0"
+                "▷  Weiter",
+                "#e2eeff",
+                "#1552a0"
         );
 
         // ON: Ampel einschalten
         onButton.addClickListener(event -> {
             ampel.turnOn();
+            updateHueLamp();
             updateView();
         });
 
         // OFF: Ampel ausschalten
         offButton.addClickListener(event -> {
             ampel.turnOff();
+            updateHueLamp();
             updateView();
         });
 
         // Fußgänger: Grün anfordern
         pedestrianButton.addClickListener(event -> {
             ampel.requestPedestrian();
+            updateHueLamp();
             updateView();
         });
 
         // Weiter: Nächste Phase
         nextButton.addClickListener(event -> {
             ampel.nextPhase();
+            updateHueLamp();
             updateView();
         });
+
+        // Hue brightness and live state controls
+        NumberField brightnessField = new NumberField("Helligkeit (%)");
+        brightnessField.setMin(0);
+        brightnessField.setMax(100);
+        brightnessField.setStep(1);
+        brightnessField.setValue(50.0);
+        brightnessField.setWidthFull();
+
+        Button applyBrightnessButton = createButton(
+                "Helligkeit anwenden",
+                "#e2eeff",
+                "#1552a0"
+        );
+        Span hueStatus = new Span("Hue-Status noch nicht abgefragt");
+        Button refreshStatusButton = createButton(
+                "Hue-Status aktualisieren",
+                "#e2eeff",
+                "#1552a0"
+        );
+
+        applyBrightnessButton.addClickListener(event -> {
+            Double percent = brightnessField.getValue();
+            if (percent == null || percent < 0 || percent > 100) {
+                Notification.show("Bitte eine Helligkeit zwischen 0 und 100 % eingeben.");
+                return;
+            }
+            try {
+                hueLamp.setIntensity(percent.floatValue() / 100.0f);
+                refreshHueStatus(hueStatus);
+                Notification.show("Hue-Helligkeit wurde gesetzt.");
+            } catch (IOException exception) {
+                Notification.show("Helligkeit konnte nicht gesetzt werden. Bitte VPN und Pi-Proxy prüfen.");
+            }
+        });
+
+        refreshStatusButton.addClickListener(event -> refreshHueStatus(hueStatus));
+
+        VerticalLayout hueControls = new VerticalLayout(
+                new H3("Hue-Lampe: Intensität und Status"),
+                brightnessField,
+                applyBrightnessButton,
+                refreshStatusButton,
+                hueStatus
+        );
+        hueControls.setWidthFull();
+        hueControls.setPadding(true);
+        hueControls.setSpacing(true);
+        hueControls.getStyle()
+                .set("background", "#f3f7ff")
+                .set("border", "1px solid #d5e2f5")
+                .set("border-radius", "16px");
 
         // Buttons in zwei Spalten
         Div buttons = new Div();
@@ -178,6 +249,7 @@ public class LightAdapterView extends VerticalLayout {
                 title,
                 ampeln,
                 buttons,
+                hueControls,
                 phase
         );
 
@@ -185,6 +257,35 @@ public class LightAdapterView extends VerticalLayout {
 
         // Anfangszustand anzeigen
         updateView();
+    }
+
+    private void updateHueLamp() {
+        try {
+            hueLampController.updateSignal(ampel.getTrafficColor());
+        } catch (IOException exception) {
+            Notification.show(
+                    "Hue-Lampe konnte nicht aktualisiert werden. Bitte VPN und Pi-Proxy prüfen."
+            );
+        }
+    }
+
+    private void refreshHueStatus(Span status) {
+        try {
+            boolean on = hueLamp.getState();
+            int percent = Math.round(hueLamp.getIntensity() * 100);
+            java.awt.Color color = hueLamp.getColor();
+            status.setText(String.format(
+                    "Status: %s · Helligkeit: %d %% · Farbe: #%02X%02X%02X",
+                    on ? "AN" : "AUS",
+                    percent,
+                    color.getRed(),
+                    color.getGreen(),
+                    color.getBlue()
+            ));
+        } catch (IOException exception) {
+            status.setText("Hue-Status konnte nicht gelesen werden. Bitte VPN und Pi-Proxy prüfen.");
+            Notification.show("Hue-Status konnte nicht gelesen werden.");
+        }
     }
 
     // Ampelfarben und Text aktualisieren
@@ -260,6 +361,18 @@ public class LightAdapterView extends VerticalLayout {
             case CAR_RED_YELLOW:
                 phase.setText(
                         "Aktuelle Phase: Fahrbahn Rot-Gelb / Fußgänger Rot"
+                );
+                break;
+
+            case SPECIAL:
+                phase.setText(
+                        "Aktuelle Phase: Fahrbahn Rot / Fußgänger Rot"
+                );
+                break;
+
+            default:
+                phase.setText(
+                        "Aktuelle Phase: Unbekannt"
                 );
                 break;
         }
