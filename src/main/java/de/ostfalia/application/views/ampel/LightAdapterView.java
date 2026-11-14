@@ -52,6 +52,7 @@ public class LightAdapterView extends BasicLayout {
 
         // Seitenmenü wie im Sprint-2-Mockup
         enableAmpelMenuStyle();
+
         // Hauptbereich
         Div content = new Div();
 
