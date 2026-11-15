@@ -4,49 +4,94 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.html.H1;
-
+import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.RouterLink;
+
+import de.ostfalia.application.views.ampel.LightAdapterView;
 import de.ostfalia.application.views.talsperren.ListTalsperren;
 
-/**
- *
- */
 public class BasicLayout extends AppLayout {
 
-    H1 title = new H1("Seitentitel");
+    private final H1 title = new H1("Seitentitel");
+    private final VerticalLayout navigation = new VerticalLayout();
+    private final RouterLink talsperrenLink =
+            new RouterLink("Talsperren", ListTalsperren.class);
+    private final RouterLink ampelLink =
+            new RouterLink("Ampelsteuerung", LightAdapterView.class);
 
-
-    public BasicLayout(){
-        this.addToDrawer(createNav());
+    public BasicLayout() {
+        addToDrawer(createNav());
 
         DrawerToggle toggle = new DrawerToggle();
-
-        title.getStyle().set("font-size", "var(--lumo-font-size-l)")
+        title.getStyle()
+                .set("font-size", "var(--lumo-font-size-l)")
                 .set("margin", "0");
 
         HorizontalLayout header = new HorizontalLayout(toggle, title);
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.setSpacing(false);
         addToNavbar(header);
-
     }
 
-
-
-    public Component createNav(){
-        VerticalLayout verticalLayout = new VerticalLayout();
-        verticalLayout.add(new RouterLink("Talsperren", ListTalsperren.class));
-        return verticalLayout;
-    }
-    public H1 getTitle(){
-        return this.title;
+    public Component createNav() {
+        navigation.setWidthFull();
+        navigation.add(talsperrenLink, ampelLink);
+        return navigation;
     }
 
+    protected void enableAmpelMenuStyle() {
+        getElement().getStyle()
+                .set("--vaadin-app-layout-drawer-width", "240px");
 
+        navigation.removeAll();
+        navigation.setWidthFull();
+        navigation.setPadding(false);
+        navigation.setSpacing(false);
+        navigation.getStyle()
+                .set("background-color", "#0E2344")
+                .set("min-height", "100vh")
+                .set("padding", "24px 12px")
+                .set("box-sizing", "border-box")
+                .set("gap", "12px");
 
+        H2 brand = new H2("G22 – HarzApp");
+        brand.getStyle()
+                .set("color", "#ffffff")
+                .set("font-size", "21px")
+                .set("font-weight", "700")
+                .set("margin", "0 0 20px 8px");
 
+        talsperrenLink.setText("≋  Talsperren");
+        ampelLink.setText("▣  Ampelsteuerung");
+        styleNavLink(talsperrenLink);
+        styleNavLink(ampelLink);
+
+        talsperrenLink.getStyle()
+                .set("background-color", "transparent")
+                .set("color", "#ffffff");
+        ampelLink.getStyle()
+                .set("background-color", "#1763D5")
+                .set("color", "#ffffff")
+                .set("font-weight", "700");
+
+        navigation.add(brand, talsperrenLink, ampelLink);
+    }
+
+    private void styleNavLink(RouterLink link) {
+        link.getStyle()
+                .set("display", "block")
+                .set("width", "100%")
+                .set("padding", "15px 14px")
+                .set("border-radius", "10px")
+                .set("text-decoration", "none")
+                .set("font-size", "15px")
+                .set("box-sizing", "border-box");
+    }
+
+    public H1 getTitle() {
+        return title;
+    }
 }
-
