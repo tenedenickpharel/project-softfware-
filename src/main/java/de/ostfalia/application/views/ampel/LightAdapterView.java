@@ -81,11 +81,11 @@ public class LightAdapterView extends BasicLayout {
                 .set("padding", "12px 20px");
 
         VerticalLayout trafficCard = createCard(
-                "Fahrbahnampel", "(Simulation)",
+                "Fahrbahnampel", "(Philips Hue Bridge)",
                 createHousing(redLight, yellowLight, greenLight)
         );
         VerticalLayout pedestrianCard = createCard(
-                "Fußgängerampel", "(Simulation)",
+                "Fußgängerampel", "(Virtuelle Lampe)",
                 createHousing(pedestrianRed, pedestrianGreen)
         );
         Div ampeln = new Div(trafficCard, pedestrianCard);
