@@ -10,9 +10,11 @@ import java.util.HashSet;
 import java.util.List;
 
 public class TalsperreQuery {
-    public static final InfluxDBClient influxDBClient=new InfluxDBConnector().buildConnection("https://influx.ise-i.ostfalia.de:8086/",
-            "hokhSwPSGnwmQFXRh0pxQ3RoiPQllgGKHI2UUGVsFFtIRzNTB5by32qZxc-LnR64DA-j6GwR2CAJ4ZNlJXI9Eg==",
-            "Harzerwasserwerke", "Software Engineering"
+    public static final InfluxDBClient influxDBClient = new InfluxDBConnector().buildConnection(
+            "https://influx.ise-i.ostfalia.de:8086/",
+            System.getenv("INFLUX_TOKEN"),
+            "Harzerwasserwerke",
+            "Software Engineering"
     );
 
     private String reservoirName;
